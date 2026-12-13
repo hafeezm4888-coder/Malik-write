@@ -1,0 +1,6 @@
+{
+  "name": "ملک رائٹس - خودکار پوسٹ میکر",
+  "description": "ٹک ٹاک، فیس بک اور انسٹاگرام کے لیے اردو اقوالِ زریں اور سچی باتوں کی خوبصورت تصاویر بنانے والا خودکار پوسٹ میکر۔",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
