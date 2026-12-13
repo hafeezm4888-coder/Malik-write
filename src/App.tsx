@@ -34,7 +34,8 @@ import {
 } from './utils/canvasRenderer';
 
 const STORAGE_USED_QUOTES_KEY = 'malik_writes_premium_used_quotes_v1';
-const STORAGE_CUSTOM_LOGO_KEY = 'malik_writes_premium_custom_logo_v1';
+const LEGACY_CUSTOM_LOGO_KEY = 'malik_writes_premium_custom_logo_v1';
+const STORAGE_CUSTOM_LOGO_KEY = 'malik_writes_custom_logo_v2';
 const SESSION_UNLOCK_KEY = 'malik_writes_private_access_unlocked_v1';
 
 type StudioTab = 'library' | 'edit' | 'style';
@@ -63,6 +64,8 @@ function loadUsedQuoteIds(): number[] {
 
 function loadStoredCustomLogo(): string | null {
   try {
+    // Clear older pre-emblem cached logo so the new Pen Nib emblem is the default
+    localStorage.removeItem(LEGACY_CUSTOM_LOGO_KEY);
     return localStorage.getItem(STORAGE_CUSTOM_LOGO_KEY);
   } catch {
     return null;
@@ -108,6 +111,7 @@ export default function App() {
   const [logoSize, setLogoSize] = useState<number>(180);
   const [watermarkText, setWatermarkText] = useState<string>('ملک رائٹس');
   const [watermarkOpacity, setWatermarkOpacity] = useState<number>(6);
+  const [showGoldFrame, setShowGoldFrame] = useState<boolean>(true);
 
   // Custom Logo State
   const [customLogoDataUrl, setCustomLogoDataUrl] = useState<string | null>(loadStoredCustomLogo);
@@ -200,6 +204,7 @@ export default function App() {
       fontFamily,
       logoSize,
       customLogoImage: customLogoImg,
+      showGoldFrame,
     });
   }, [
     isUnlocked,
@@ -211,6 +216,7 @@ export default function App() {
     fontFamily,
     logoSize,
     customLogoImg,
+    showGoldFrame,
     fontRevision,
   ]);
 
@@ -351,6 +357,7 @@ export default function App() {
 
   const handleRemoveCustomLogo = useCallback(() => {
     try {
+      localStorage.removeItem(LEGACY_CUSTOM_LOGO_KEY);
       localStorage.removeItem(STORAGE_CUSTOM_LOGO_KEY);
     } catch {
       // Ignore
@@ -373,6 +380,7 @@ export default function App() {
       fontFamily,
       logoSize,
       customLogoImage: customLogoImg,
+      showGoldFrame,
     });
 
     const dataUrl = canvas.toDataURL('image/png', 1.0);
@@ -402,6 +410,7 @@ export default function App() {
     fontFamily,
     logoSize,
     customLogoImg,
+    showGoldFrame,
     selectedQuoteId,
   ]);
 
@@ -831,11 +840,11 @@ export default function App() {
           {activeTab === 'style' && (
             <div
               role="tabpanel"
-              className="flex-1 min-h-0 p-3 sm:p-5 flex flex-col justify-between gap-3 overflow-hidden"
+              className="flex-1 min-h-0 p-2.5 sm:p-4 flex flex-col justify-between gap-2 sm:gap-2.5 overflow-hidden"
             >
               {/* Grid Row 1: Font Size & Logo Size */}
-              <div className="grid grid-cols-2 gap-4 shrink-0">
-                <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 shrink-0">
+                <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[11px] sm:text-xs">
                     <label htmlFor="font-size-slider" className="font-medium text-slate-300">
                       تحریر کا سائز
@@ -856,7 +865,7 @@ export default function App() {
                   />
                 </div>
 
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[11px] sm:text-xs">
                     <label htmlFor="logo-size-slider" className="font-medium text-slate-300">
                       لوگو کا سائز
@@ -879,8 +888,8 @@ export default function App() {
               </div>
 
               {/* Grid Row 2: Watermark Opacity & Watermark Text */}
-              <div className="grid grid-cols-2 gap-4 shrink-0 pt-2.5 border-t border-slate-700/60">
-                <div className="flex flex-col gap-2 justify-center">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 shrink-0 pt-2 border-t border-slate-700/60">
+                <div className="flex flex-col gap-1.5 justify-center">
                   <div className="flex items-center justify-between text-[11px] sm:text-xs">
                     <label
                       htmlFor="watermark-opacity-slider"
@@ -904,7 +913,7 @@ export default function App() {
                   />
                 </div>
 
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1">
                   <label
                     htmlFor="watermark-text-input"
                     className="text-[11px] sm:text-xs font-medium text-slate-300"
@@ -917,13 +926,39 @@ export default function App() {
                     value={watermarkText}
                     onChange={(e) => setWatermarkText(e.target.value)}
                     placeholder="ملک رائٹس"
-                    className="w-full h-9 bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-lg px-3 text-xs sm:text-sm text-white focus:outline-none"
+                    className="w-full h-8 sm:h-9 bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-lg px-2.5 text-xs sm:text-sm text-white focus:outline-none"
                   />
                 </div>
               </div>
 
-              {/* Row 3: Custom Logo Upload & Default 3D Malik Preview */}
-              <div className="shrink-0 pt-2.5 border-t border-slate-700/60 flex flex-col gap-1.5">
+              {/* Row 3: Luxury Gold Double-Line Frame Toggle */}
+              <div className="shrink-0 pt-2 border-t border-slate-700/60 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-slate-200 truncate">
+                    لگژری ڈبل لائن فریم (Gold Frame)
+                  </p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    پوسٹ کے گرد باریک دوہرا سنہری بارڈر
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showGoldFrame}
+                  onClick={() => setShowGoldFrame((prev) => !prev)}
+                  className={`h-8 sm:h-9 px-3.5 rounded-full border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-2 ${
+                    showGoldFrame
+                      ? 'bg-[#FFD700] border-[#FFD700] text-slate-950'
+                      : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <span>سنہری بارڈر: {showGoldFrame ? 'آن' : 'آف'}</span>
+                </button>
+              </div>
+
+              {/* Row 4: Custom Logo Upload & Default 3D Malik Preview */}
+              <div className="shrink-0 pt-2 border-t border-slate-700/60 flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {customLogoDataUrl ? (
@@ -936,9 +971,31 @@ export default function App() {
                         />
                       </div>
                     ) : (
-                      <div className="w-12 h-9 rounded-lg bg-black border border-amber-500/40 flex items-center justify-center shrink-0">
+                      <div className="w-12 h-9 rounded-lg bg-black border border-amber-500/40 flex flex-col items-center justify-center shrink-0">
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="w-4 h-4 text-[#FCF6BA]"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M12 21L7.5 11.5L9.5 4H14.5L16.5 11.5L12 21Z"
+                            fill="url(#nibMiniGrad)"
+                            stroke="#FCF6BA"
+                            strokeWidth="0.9"
+                          />
+                          <circle cx="12" cy="11.5" r="1.4" fill="#000" />
+                          <path d="M12 13V20.5" stroke="#000" strokeWidth="1" />
+                          <defs>
+                            <linearGradient id="nibMiniGrad" x1="7.5" y1="4" x2="16.5" y2="21" gradientUnits="userSpaceOnUse">
+                              <stop offset="0" stopColor="#FCF6BA" />
+                              <stop offset="0.5" stopColor="#BF953F" />
+                              <stop offset="1" stopColor="#AA771C" />
+                            </linearGradient>
+                          </defs>
+                        </svg>
                         <span
-                          className="font-malik-script text-lg font-bold italic bg-gradient-to-b from-[#FCF6BA] via-[#BF953F] to-[#AA771C] bg-clip-text text-transparent px-1"
+                          className="font-malik-script text-[11px] leading-none font-bold italic bg-gradient-to-b from-[#FCF6BA] via-[#BF953F] to-[#AA771C] bg-clip-text text-transparent -mt-0.5"
                           dir="ltr"
                         >
                           Malik
@@ -948,12 +1005,12 @@ export default function App() {
 
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-white truncate">
-                        {customLogoDataUrl ? 'کسٹم لوگو فعال' : 'ڈیفالٹ 3D Malik لوگو'}
+                        {customLogoDataUrl ? 'کسٹم لوگو فعال' : 'ڈیفالٹ گولڈن قلم اور Malik'}
                       </p>
                       <p className="text-[11px] text-slate-400 truncate">
                         {customLogoDataUrl
                           ? 'پوسٹ کے اوپری درمیان میں محفوظ'
-                          : 'اوپری حصے پر سنہری خطاطی'}
+                          : '3D قلم کی نوک اور WRITES ایمبلم'}
                       </p>
                     </div>
                   </div>
