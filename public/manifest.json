@@ -1,0 +1,39 @@
+{
+  "id": "/",
+  "name": "ملک رائٹس - پوسٹ میکر",
+  "short_name": "ملک رائٹس",
+  "description": "ٹک ٹاک، فیس بک اور انسٹاگرام کے لیے سنہرے اور سفید دو رنگی اردو اقوالِ زریں بنانے والا پریمیم پوسٹ میکر۔",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "dir": "rtl",
+  "lang": "ur",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

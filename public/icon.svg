@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="gold3d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCF6BA" />
+      <stop offset="28%" stop-color="#DFB858" />
+      <stop offset="55%" stop-color="#B38728" />
+      <stop offset="78%" stop-color="#FBF5B7" />
+      <stop offset="100%" stop-color="#9A6B16" />
+    </linearGradient>
+    <linearGradient id="goldShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6B4A0F" />
+      <stop offset="100%" stop-color="#2E1E04" />
+    </linearGradient>
+    <filter id="softGlow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#FFD700" flood-opacity="0.22" />
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#000000" />
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="url(#gold3d)" stroke-opacity="0.32" stroke-width="3" />
+  <g filter="url(#softGlow)">
+    <text
+      x="256"
+      y="346"
+      text-anchor="middle"
+      font-family="Georgia, 'Playfair Display', serif"
+      font-weight="700"
+      font-size="276"
+      fill="url(#goldShadow)"
+      transform="translate(4, 8)"
+    >M</text>
+    <text
+      x="256"
+      y="346"
+      text-anchor="middle"
+      font-family="Georgia, 'Playfair Display', serif"
+      font-weight="700"
+      font-size="276"
+      fill="url(#gold3d)"
+    >M</text>
+  </g>
+</svg>

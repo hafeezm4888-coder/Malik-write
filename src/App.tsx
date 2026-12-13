@@ -1,19 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   Check,
   CheckCircle2,
   Download,
   Highlighter,
   ImagePlus,
   Lock,
+  Maximize2,
+  PenLine,
   RotateCcw,
   Search,
   Shuffle,
+  SlidersHorizontal,
   Trash2,
   Type,
   X,
 } from 'lucide-react';
 import { LockScreen } from './components/LockScreen';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import {
   parseHighlightedText,
   QUOTE_CATEGORIES,
@@ -23,7 +28,6 @@ import {
   type UrduQuote,
 } from './data/quotes';
 import {
-  getCanvasDimensions,
   renderPostToCanvas,
   type AspectRatioOption,
   type CanvasFontOption,
@@ -32,6 +36,8 @@ import {
 const STORAGE_USED_QUOTES_KEY = 'malik_writes_premium_used_quotes_v1';
 const STORAGE_CUSTOM_LOGO_KEY = 'malik_writes_premium_custom_logo_v1';
 const SESSION_UNLOCK_KEY = 'malik_writes_private_access_unlocked_v1';
+
+type StudioTab = 'library' | 'edit' | 'style';
 
 function loadSessionUnlocked(): boolean {
   try {
@@ -83,6 +89,9 @@ function HighlightedQuotePreview({ text }: { text: string }) {
 export default function App() {
   // Access Lock State
   const [isUnlocked, setIsUnlocked] = useState<boolean>(loadSessionUnlocked);
+
+  // Studio Tab State
+  const [activeTab, setActiveTab] = useState<StudioTab>('library');
 
   // Quotes & Library State
   const [selectedQuoteId, setSelectedQuoteId] = useState<number | null>(URDU_QUOTES[0].id);
@@ -140,7 +149,7 @@ export default function App() {
     img.src = customLogoDataUrl;
   }, [customLogoDataUrl]);
 
-  // Ensure Google Fonts (Urdu + Great Vibes + Playfair Display) are loaded before Canvas paint
+  // Ensure Google Fonts are loaded before Canvas paint
   useEffect(() => {
     let active = true;
 
@@ -254,6 +263,16 @@ export default function App() {
     setSelectedQuoteId(chosen.id);
     setQuoteText(chosen.text);
   }, [activeCategory, selectedQuoteId, usedSet]);
+
+  const handleToggleAspectRatio = useCallback(() => {
+    setAspectRatio((prev) => (prev === '9:16' ? '1:1' : '9:16'));
+  }, []);
+
+  const handleToggleFontFamily = useCallback(() => {
+    setFontFamily((prev) =>
+      prev === 'Noto Nastaliq Urdu' ? 'Noto Sans Urdu' : 'Noto Nastaliq Urdu'
+    );
+  }, []);
 
   const handleToggleUsed = useCallback((id: number) => {
     setUsedQuoteIds((prev) =>
@@ -390,11 +409,10 @@ export default function App() {
     if (!downloadNotice) return;
     const timer = window.setTimeout(() => {
       setDownloadNotice(null);
-    }, 3500);
+    }, 3200);
     return () => window.clearTimeout(timer);
   }, [downloadNotice]);
 
-  const { width: canvasW, height: canvasH } = getCanvasDimensions(aspectRatio);
   const activeQuoteObj = useMemo(
     () => URDU_QUOTES.find((q) => q.id === selectedQuoteId) ?? null,
     [selectedQuoteId]
@@ -423,201 +441,190 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0f172a] text-slate-100 flex flex-col">
-      {/* Top Bar Contract: Brand wordmark — Clean Metadata — Primary Action */}
-      <header className="border-b border-slate-800 bg-[#0f172a]/95 backdrop-blur-sm">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sm:gap-8">
-          <a
-            href="#top"
-            className="text-lg sm:text-xl font-bold tracking-normal text-[#FFD700] whitespace-nowrap shrink-0 font-urdu-sans"
-          >
-            ملک رائٹس - پریمیم پوسٹ میکر
-          </a>
+    <div className="h-[100dvh] w-full overflow-hidden bg-[#0f172a] text-slate-100 flex flex-col">
+      {/* 1. Compact Header (Top Bar - 48px) */}
+      <header className="h-12 shrink-0 border-b border-slate-800 bg-[#0f172a]/95">
+        <div className="max-w-[1400px] h-full mx-auto px-3 sm:px-6 flex items-center justify-between gap-3">
+          <span className="text-base sm:text-lg font-bold text-[#FFD700] whitespace-nowrap shrink-0 font-urdu-sans">
+            ملک رائٹس
+          </span>
 
-          <div className="hidden md:flex items-center gap-3 text-sm text-slate-400 whitespace-nowrap shrink-0">
-            <span>اقوالِ زریں لائبریری</span>
+          <div className="hidden md:flex items-center gap-2 text-xs text-slate-400 whitespace-nowrap shrink-0">
+            <span>پریمیم پوسٹ میکر</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono-tabular text-slate-300">
               {usedQuoteIds.length} / {URDU_QUOTES.length} استعمال شدہ
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <PWAInstallButton />
+
             <button
               type="button"
               onClick={handleLockApp}
-              className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 hover:text-amber-200 text-xs sm:text-sm font-medium px-3 py-2.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+              aria-label="ایپ لاک کریں"
+              className="h-8 inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 hover:text-amber-200 text-xs font-medium px-2.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>لاک کریں</span>
+              <span>لاک</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownloadPost}
-              className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3.5 sm:px-4 py-2.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+              className="h-8 inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
             >
-              <Download className="w-4 h-4 shrink-0" />
-              <span>تصویر ڈاؤن لوڈ کریں</span>
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>ڈاؤن لوڈ</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Two-Column Responsive Studio */}
-      <main id="top" className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-        {downloadNotice && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mb-6 flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-emerald-950/70 border border-emerald-700/60 text-emerald-200 text-sm"
+      <OfflineIndicator />
+
+      {/* Non-intrusive floating toast notification so 100dvh layout never shifts */}
+      {downloadNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-950/95 border border-emerald-600/70 text-emerald-200 text-xs shadow-2xl backdrop-blur-sm"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span className="truncate">{downloadNotice}</span>
+          <button
+            type="button"
+            onClick={() => setDownloadNotice(null)}
+            aria-label="بند کریں"
+            className="p-0.5 rounded text-emerald-300 hover:text-white cursor-pointer shrink-0"
           >
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>{downloadNotice}</span>
-            </div>
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Main Studio Shell: Fixed within remaining dvh on both Mobile & Desktop */}
+      <main className="flex-1 min-h-0 max-w-[1400px] w-full mx-auto px-2.5 sm:px-5 py-2 sm:py-3 flex flex-col lg:grid lg:grid-cols-12 gap-2 sm:gap-4 overflow-hidden">
+        {/* 2. Fixed Top Canvas Preview (~45% height on mobile, full height side panel on desktop) */}
+        <section
+          aria-label="لائیو پوسٹ پری ویو"
+          className="h-[46%] lg:h-full lg:col-span-5 lg:order-2 min-h-0 bg-[#1e293b]/80 border border-slate-700/70 rounded-2xl p-2 sm:p-3.5 flex flex-col items-center justify-between gap-2 overflow-hidden"
+        >
+          {/* Canvas Viewport */}
+          <div className="flex-1 min-h-0 w-full rounded-xl bg-[#060913] border border-slate-800 p-1.5 sm:p-2.5 flex items-center justify-center overflow-hidden">
+            <canvas
+              ref={canvasRef}
+              className="max-h-full max-w-full w-auto h-auto object-contain rounded-lg shadow-2xl"
+            />
+          </div>
+
+          {/* Compact Quick-Action Pill Buttons directly underneath preview */}
+          <div className="w-full shrink-0 grid grid-cols-3 gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => setDownloadNotice(null)}
-              aria-label="اطلاع بند کریں"
-              className="p-1 rounded-md text-emerald-300 hover:text-white hover:bg-emerald-800/40 transition-colors cursor-pointer"
+              onClick={handleRandomQuote}
+              className="min-h-[38px] sm:min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-[#FFD700] text-[11px] sm:text-xs font-medium px-2 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <Shuffle className="w-3.5 h-3.5 shrink-0" />
+              <span>اگلا قول</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleAspectRatio}
+              className="min-h-[38px] sm:min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-100 text-[11px] sm:text-xs font-medium px-2 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Maximize2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span className="font-mono-tabular">
+                سائز: {aspectRatio}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleFontFamily}
+              className="min-h-[38px] sm:min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-slate-100 text-[11px] sm:text-xs font-medium px-2 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Type className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span>
+                فونٹ: {fontFamily === 'Noto Nastaliq Urdu' ? 'نستعلیق' : 'ماڈرن'}
+              </span>
             </button>
           </div>
-        )}
+        </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* LEFT / TOP PANEL: Live High-Resolution HTML5 Canvas Preview */}
-          <section
-            aria-label="لائیو پوسٹ پری ویو"
-            className="order-1 lg:order-2 lg:col-span-5 lg:sticky lg:top-6 bg-[#1e293b] border border-slate-700/70 rounded-2xl p-5 sm:p-6 flex flex-col gap-5 shadow-xl"
+        {/* 3. Compact Bottom Tabbed Control Panel (fills remaining ~45%+ height on mobile, full height on desktop) */}
+        <section
+          aria-label="پوسٹ کنٹرول پینل"
+          className="flex-1 min-h-0 lg:h-full lg:col-span-7 lg:order-1 bg-[#1e293b] border border-slate-700/70 rounded-2xl flex flex-col overflow-hidden"
+        >
+          {/* 3-Tab Switcher Header */}
+          <div
+            role="tablist"
+            aria-label="اسٹوڈیو ٹیبز"
+            className="shrink-0 grid grid-cols-3 gap-1 p-1.5 bg-[#0f172a] border-b border-slate-700/80"
           >
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h1 className="text-base font-semibold text-white">لائیو پوسٹ پری ویو</h1>
-                <div className="mt-1 flex items-center gap-2 text-xs text-slate-400">
-                  <span>{aspectRatio === '9:16' ? 'TikTok / Reels' : 'Facebook / Instagram'}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-tabular text-amber-300/90" dir="ltr">
-                    {canvasW} × {canvasH} px
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleRandomQuote}
-                className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-amber-300 text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-              >
-                <Shuffle className="w-4 h-4 shrink-0" />
-                <span>اگلا قول / رینڈم تحریر</span>
-              </button>
-            </div>
-
-            {/* Canvas Frame */}
-            <div className="w-full rounded-xl bg-[#060913] border border-slate-700/60 p-3 sm:p-4 flex items-center justify-center">
-              <canvas
-                ref={canvasRef}
-                className="w-full h-auto max-h-[60vh] lg:max-h-[64vh] object-contain rounded-lg shadow-2xl"
-                style={{
-                  aspectRatio: aspectRatio === '9:16' ? '9 / 16' : '1 / 1',
-                }}
-              />
-            </div>
-
-            {/* Quote Status & Export CTA */}
-            <div className="flex flex-col gap-3">
-              {activeQuoteObj && (
-                <div className="flex items-center justify-between gap-3 text-xs text-slate-400 px-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono-tabular">#{activeQuoteObj.id}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{activeQuoteObj.category}</span>
-                    <span aria-hidden="true">·</span>
-                    {usedSet.has(activeQuoteObj.id) ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>استعمال شدہ</span>
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">غیر استعمال شدہ</span>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleToggleUsed(activeQuoteObj.id)}
-                    className="text-slate-300 hover:text-amber-300 underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    {usedSet.has(activeQuoteObj.id)
-                      ? 'غیر استعمال شدہ کریں'
-                      : 'استعمال شدہ نشان زد کریں'}
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={handleDownloadPost}
-                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-base font-semibold px-6 py-3 rounded-xl transition-colors cursor-pointer shadow-lg shadow-emerald-950/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-              >
-                <Download className="w-5 h-5 shrink-0" />
-                <span>تصویر ڈاؤن لوڈ کریں (PNG)</span>
-              </button>
-            </div>
-          </section>
-
-          {/* RIGHT / BOTTOM PANEL: Controls & Quotes Library */}
-          <div className="order-2 lg:order-1 lg:col-span-7 flex flex-col gap-6">
-            {/* Panel 1: Quotes Library & Gold Highlighting Editor */}
-            <section
-              aria-label="اقوالِ زریں اور سنہری الفاظ ایڈیٹر"
-              className="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-5 sm:p-6 flex flex-col gap-5 shadow-xl"
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'library'}
+              onClick={() => setActiveTab('library')}
+              className={`min-h-[38px] sm:min-h-[42px] inline-flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'library'
+                  ? 'bg-[#FFD700] text-slate-950 font-semibold'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+              }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-semibold text-white">
-                    اقوالِ زریں اور سچی باتیں
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-1">
-                    فہرست سے قول منتخب کریں یا خود لکھ کر خاص الفاظ کو سنہرا کریں۔
-                  </p>
-                </div>
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>اقوال لائبریری</span>
+            </button>
 
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-slate-300 font-mono-tabular">
-                    {usedQuoteIds.length} / {URDU_QUOTES.length} استعمال شدہ
-                  </span>
-                  {usedQuoteIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleResetUsedHistory}
-                      className="inline-flex items-center gap-1.5 text-xs text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>ریکارڈ صاف کریں</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'edit'}
+              onClick={() => setActiveTab('edit')}
+              className={`min-h-[38px] sm:min-h-[42px] inline-flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'edit'
+                  ? 'bg-[#FFD700] text-slate-950 font-semibold'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+              }`}
+            >
+              <PenLine className="w-3.5 h-3.5 shrink-0" />
+              <span>تحریر ایڈٹ</span>
+            </button>
 
-              {/* Category Filter Tabs */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div
-                  role="tablist"
-                  aria-label="اقوال کی اقسام"
-                  className="flex flex-wrap items-center gap-1.5 p-1 bg-[#0f172a] border border-slate-700/80 rounded-xl"
-                >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'style'}
+              onClick={() => setActiveTab('style')}
+              className={`min-h-[38px] sm:min-h-[42px] inline-flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs sm:text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'style'
+                  ? 'bg-[#FFD700] text-slate-950 font-semibold'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>لوگو اور سیٹنگز</span>
+            </button>
+          </div>
+
+          {/* TAB 1: اقوال لائبریری (Quotes Library) */}
+          {activeTab === 'library' && (
+            <div role="tabpanel" className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              {/* Compact Category Pills + Search Bar */}
+              <div className="shrink-0 p-2.5 sm:p-3.5 border-b border-slate-700/70 flex flex-col gap-2">
+                {/* Category Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={activeCategory === 'all'}
                     onClick={() => setActiveCategory('all')}
-                    className={`px-3 py-1.5 text-xs sm:text-sm rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`px-2.5 py-1 text-xs rounded-full border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       activeCategory === 'all'
-                        ? 'bg-[#FFD700] text-slate-950 font-semibold'
-                        : 'text-slate-300 hover:text-white'
+                        ? 'bg-[#FFD700] border-[#FFD700] text-slate-950 font-semibold'
+                        : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:text-white'
                     }`}
                   >
                     سب ({URDU_QUOTES.length})
@@ -626,13 +633,11 @@ export default function App() {
                     <button
                       key={category}
                       type="button"
-                      role="tab"
-                      aria-selected={activeCategory === category}
                       onClick={() => setActiveCategory(category)}
-                      className={`px-3 py-1.5 text-xs sm:text-sm rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs rounded-full border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         activeCategory === category
-                          ? 'bg-[#FFD700] text-slate-950 font-semibold'
-                          : 'text-slate-300 hover:text-white'
+                          ? 'bg-[#FFD700] border-[#FFD700] text-slate-950 font-semibold'
+                          : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:text-white'
                       }`}
                     >
                       {category}
@@ -640,37 +645,51 @@ export default function App() {
                   ))}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowUnusedOnly((prev) => !prev)}
-                  className={`px-3 py-2 text-xs rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    showUnusedOnly
-                      ? 'bg-emerald-950/70 border-emerald-600/60 text-emerald-300'
-                      : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:text-white'
-                  }`}
-                >
-                  صرف غیر استعمال شدہ
-                </button>
+                {/* Slim Search & Unused Toggle Row */}
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="قول تلاش کریں (لفظ یا نمبر)..."
+                      aria-label="اقوال تلاش کریں"
+                      className="w-full h-9 bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-lg pr-8 pl-3 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none transition-colors"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowUnusedOnly((prev) => !prev)}
+                    className={`h-9 px-2.5 text-[11px] sm:text-xs rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      showUnusedOnly
+                        ? 'bg-emerald-950/70 border-emerald-600/70 text-emerald-300 font-medium'
+                        : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    غیر استعمال شدہ
+                  </button>
+
+                  {usedQuoteIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleResetUsedHistory}
+                      title="استعمال شدہ ریکارڈ صاف کریں"
+                      aria-label="استعمال شدہ ریکارڈ صاف کریں"
+                      className="h-9 w-9 inline-flex items-center justify-center bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white rounded-lg transition-colors shrink-0 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* Search Input */}
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="اقوال تلاش کریں (لفظ، موضوع یا نمبر لکھیں)..."
-                  aria-label="اقوال تلاش کریں"
-                  className="w-full bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-xl pr-10 pl-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none transition-colors"
-                />
-              </div>
-
-              {/* Quotes Selector List */}
-              <div className="border border-slate-700/80 rounded-xl bg-[#0f172a]/80 max-h-[245px] overflow-y-auto custom-scrollbar divide-y divide-slate-800">
+              {/* Scrollable Quote List inside this box only */}
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar divide-y divide-slate-800/80 bg-[#0f172a]/60">
                 {filteredQuotes.length === 0 ? (
-                  <div className="p-6 text-center flex flex-col items-center gap-3">
-                    <p className="text-sm text-slate-400">
+                  <div className="h-full min-h-[120px] p-4 text-center flex flex-col items-center justify-center gap-2.5">
+                    <p className="text-xs sm:text-sm text-slate-400">
                       آپ کی تلاش کے مطابق کوئی قول نہیں ملا۔
                     </p>
                     <button
@@ -680,7 +699,7 @@ export default function App() {
                         setActiveCategory('all');
                         setShowUnusedOnly(false);
                       }}
-                      className="px-3.5 py-2 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors cursor-pointer"
+                      className="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors cursor-pointer"
                     >
                       فلٹرز صاف کریں
                     </button>
@@ -694,14 +713,14 @@ export default function App() {
                         key={quote.id}
                         type="button"
                         onClick={() => handleSelectQuote(quote)}
-                        className={`w-full text-right px-4 py-3.5 transition-colors flex flex-col gap-1.5 cursor-pointer ${
+                        className={`w-full text-right px-3 sm:px-4 py-2.5 transition-colors flex flex-col gap-1 cursor-pointer ${
                           isSelected
                             ? 'bg-slate-800/95 text-white'
                             : 'hover:bg-slate-800/50 text-slate-200'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-3 text-xs text-slate-400">
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                          <div className="flex items-center gap-1.5">
                             <span className="font-mono-tabular text-slate-400">
                               #{String(quote.id).padStart(2, '0')}
                             </span>
@@ -711,17 +730,17 @@ export default function App() {
                               <>
                                 <span aria-hidden="true">·</span>
                                 <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-                                  <Check className="w-3.5 h-3.5" />
+                                  <Check className="w-3 h-3" />
                                   <span>استعمال شدہ</span>
                                 </span>
                               </>
                             )}
                           </div>
                           {isSelected && (
-                            <span className="text-[#FFD700] font-medium">منتخب شدہ</span>
+                            <span className="text-[#FFD700] font-medium">منتخب</span>
                           )}
                         </div>
-                        <p className="text-sm leading-7 text-slate-100 line-clamp-2">
+                        <p className="text-xs sm:text-sm leading-6 text-slate-100 line-clamp-2">
                           <HighlightedQuotePreview text={quote.text} />
                         </p>
                       </button>
@@ -729,34 +748,43 @@ export default function App() {
                   })
                 )}
               </div>
+            </div>
+          )}
 
-              {/* Manual Quote Textarea + Smart Gold Word Highlight Helper */}
-              <div className="flex flex-col gap-2.5 pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* TAB 2: تحریر ایڈٹ (Edit Text) */}
+          {activeTab === 'edit' && (
+            <div
+              role="tabpanel"
+              className="flex-1 min-h-0 p-3 sm:p-5 flex flex-col justify-between gap-2.5 overflow-hidden"
+            >
+              <div className="flex flex-col gap-2 flex-1 min-h-0">
+                <div className="flex items-center justify-between gap-2 shrink-0">
                   <label
                     htmlFor="custom-quote-textarea"
-                    className="text-sm font-medium text-slate-200"
+                    className="text-xs sm:text-sm font-medium text-slate-200 truncate"
                   >
-                    تحریر میں ترمیم کریں یا نیا قول لکھیں
+                    تحریر میں ترمیم کریں
                   </label>
-                  <div className="flex items-center gap-3">
+
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={handleHighlightSelection}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#FFD700] hover:text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <Highlighter className="w-3.5 h-3.5" />
-                      <span>منتخب لفظ سنہرا کریں (*...*)</span>
+                      <Highlighter className="w-3.5 h-3.5 shrink-0" />
+                      <span>سنہرا کریں (*...*)</span>
                     </button>
+
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedQuoteId(null);
                         setQuoteText('');
                       }}
-                      className="text-xs text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+                      className="text-xs text-slate-400 hover:text-white px-2 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      تحریر صاف کریں
+                      صاف کریں
                     </button>
                   </div>
                 </div>
@@ -774,235 +802,91 @@ export default function App() {
                     }
                   }}
                   placeholder="مثال: *زندگی* ہر کسی کو ایک جیسا *وقت* نہیں دیتی..."
-                  className="w-full bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-xl px-4 py-3 text-base leading-8 text-white placeholder:text-slate-500 focus:outline-none transition-colors resize-y"
-                />
-
-                <p className="text-xs text-slate-400 leading-6">
-                  رہنمائی: کسی بھی اہم لفظ کو سنہرے رنگ (Gold) میں دکھانے کے لیے اسے ستاروں کے درمیان لکھیں، مثلاً{' '}
-                  <span className="text-[#F5B041] font-medium" dir="rtl">
-                    *لفظ*
-                  </span>{' '}
-                  — باقی تمام الفاظ خودکار سفید رنگ میں نظر آئیں گے۔
-                </p>
-              </div>
-            </section>
-
-            {/* Panel 2: Platform Size & Typography */}
-            <section
-              aria-label="پوسٹ کا سائز اور فونٹ"
-              className="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-5 sm:p-6 flex flex-col gap-5 shadow-xl"
-            >
-              <h2 className="text-base font-semibold text-white">
-                پلیٹ فارم سائز اور اردو فونٹ
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Aspect Ratio Dropdown */}
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="aspect-ratio-select"
-                    className="text-xs font-medium text-slate-300"
-                  >
-                    پوسٹ کا سائز (Aspect Ratio)
-                  </label>
-                  <select
-                    id="aspect-ratio-select"
-                    value={aspectRatio}
-                    onChange={(e) => setAspectRatio(e.target.value as AspectRatioOption)}
-                    className="w-full min-h-[44px] bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none cursor-pointer"
-                  >
-                    <option value="9:16">TikTok / Reels (1080×1920 - 9:16)</option>
-                    <option value="1:1">Facebook / Instagram (1080×1080 - 1:1)</option>
-                  </select>
-                </div>
-
-                {/* Urdu Font Selector */}
-                <div className="flex flex-col gap-2">
-                  <span className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
-                    <Type className="w-3.5 h-3.5 text-[#FFD700]" />
-                    <span>اردو فونٹ اسٹائل</span>
-                  </span>
-                  <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#0f172a] border border-slate-700 rounded-xl min-h-[44px]">
-                    <button
-                      type="button"
-                      onClick={() => setFontFamily('Noto Nastaliq Urdu')}
-                      className={`py-1.5 px-3 text-xs sm:text-sm rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                        fontFamily === 'Noto Nastaliq Urdu'
-                          ? 'bg-[#FFD700] text-slate-950 font-semibold'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      نستعلیق
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFontFamily('Noto Sans Urdu')}
-                      className={`py-1.5 px-3 text-xs sm:text-sm rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                        fontFamily === 'Noto Sans Urdu'
-                          ? 'bg-[#FFD700] text-slate-950 font-semibold'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      ماڈرن اردو
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Font Size Slider */}
-              <div className="flex flex-col gap-2.5 pt-2 border-t border-slate-700/60">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="font-size-slider" className="font-medium text-slate-300">
-                    قول کی تحریر کا سائز (Quote Font Size)
-                  </label>
-                  <span className="font-mono-tabular text-[#FFD700]" dir="ltr">
-                    {fontSize} px
-                  </span>
-                </div>
-                <input
-                  id="font-size-slider"
-                  type="range"
-                  min={38}
-                  max={82}
-                  step={2}
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="studio-slider w-full"
+                  className="w-full flex-1 min-h-[84px] max-h-[160px] bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-xl px-3.5 py-2.5 text-sm sm:text-base leading-7 text-white placeholder:text-slate-500 focus:outline-none transition-colors resize-none"
                 />
               </div>
-            </section>
 
-            {/* Panel 3: Top Brand Logo ("Malik") & Subtle Angled Watermark ("ملک رائٹس") */}
-            <section
-              aria-label="برانڈ لوگو اور واٹر مارک"
-              className="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-5 sm:p-6 flex flex-col gap-5 shadow-xl"
-            >
-              <h2 className="text-base font-semibold text-white">
-                ٹاپ گولڈن لوگو (Malik) اور واٹر مارک (ملک رائٹس)
-              </h2>
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/60 text-[11px] sm:text-xs text-slate-400">
+                <span>
+                  اہم لفظ کو سنہرے رنگ میں دکھانے کے لیے{' '}
+                  <span className="text-[#F5B041] font-medium">*لفظ*</span> لکھیں۔
+                </span>
 
-              {/* Top Brand Logo Upload + Built-in 3D Golden Malik Preview */}
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  {customLogoDataUrl ? (
-                    <div className="w-16 h-12 rounded-xl bg-black border border-amber-500/40 p-1.5 flex items-center justify-center overflow-hidden shrink-0">
-                      <img
-                        src={customLogoDataUrl}
-                        alt="اپ لوڈ شدہ گولڈن لوگو"
-                        referrerPolicy="no-referrer"
-                        className="max-w-full max-h-full object-contain"
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-16 h-12 rounded-xl bg-black border border-amber-500/40 flex items-center justify-center shrink-0">
-                      <span
-                        className="font-malik-script text-2xl font-bold italic bg-gradient-to-b from-[#FCF6BA] via-[#BF953F] to-[#AA771C] bg-clip-text text-transparent px-1"
-                        dir="ltr"
-                      >
-                        Malik
-                      </span>
-                    </div>
-                  )}
-
-                  <div>
-                    <p className="text-sm font-medium text-white">
-                      {customLogoDataUrl
-                        ? 'کسٹم گولڈن لوگو فعال ہے'
-                        : 'ڈیفالٹ 3D گولڈن "Malik" لوگو فعال ہے'}
-                    </p>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      {customLogoDataUrl
-                        ? 'آپ کا لوگو محفوظ ہے اور پوسٹ کے اوپری درمیان میں دکھائی دے گا۔'
-                        : 'پوسٹ کے اوپری حصے (18%) پر سنہری 3D خطاطی میں خودکار لوگو'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    onChange={handleLogoUpload}
-                    className="hidden"
-                  />
+                {activeQuoteObj && (
                   <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-amber-300 text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    onClick={() => handleToggleUsed(activeQuoteObj.id)}
+                    className="text-slate-300 hover:text-[#FFD700] underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <ImagePlus className="w-4 h-4" />
-                    <span>کسٹم گولڈن لوگو اپ لوڈ کریں</span>
+                    {usedSet.has(activeQuoteObj.id)
+                      ? `#${activeQuoteObj.id} · غیر استعمال شدہ کریں`
+                      : `#${activeQuoteObj.id} · استعمال شدہ نشان زد کریں`}
                   </button>
-
-                  {customLogoDataUrl && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveCustomLogo}
-                      aria-label="کسٹم لوگو ہٹائیں"
-                      className="inline-flex items-center gap-1.5 bg-[#0f172a] hover:bg-red-950/70 border border-slate-700 hover:border-red-700/60 text-slate-300 hover:text-red-300 text-xs font-medium px-3 py-2.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>ہٹائیں</span>
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
+            </div>
+          )}
 
-              {logoError && (
-                <p role="alert" className="text-xs text-red-400">
-                  {logoError}
-                </p>
-              )}
-
-              {/* Logo Size Slider */}
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="logo-size-slider" className="font-medium text-slate-300">
-                    ٹاپ لوگو کا سائز (Logo Size)
-                  </label>
-                  <span className="font-mono-tabular text-[#FFD700]" dir="ltr">
-                    {logoSize} px
-                  </span>
-                </div>
-                <input
-                  id="logo-size-slider"
-                  type="range"
-                  min={90}
-                  max={260}
-                  step={5}
-                  value={logoSize}
-                  onChange={(e) => setLogoSize(Number(e.target.value))}
-                  className="studio-slider w-full"
-                />
-              </div>
-
-              {/* Subtle Angled (-15 deg) Background Watermark Controls */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-slate-700/60">
+          {/* TAB 3: لوگو اور سیٹنگز (Logo & Style) - Neat non-scrolling grid */}
+          {activeTab === 'style' && (
+            <div
+              role="tabpanel"
+              className="flex-1 min-h-0 p-3 sm:p-5 flex flex-col justify-between gap-3 overflow-hidden"
+            >
+              {/* Grid Row 1: Font Size & Logo Size */}
+              <div className="grid grid-cols-2 gap-4 shrink-0">
                 <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="watermark-text-input"
-                    className="text-xs font-medium text-slate-300"
-                  >
-                    پسِ منظر واٹر مارک تحریر (-15° زاویہ)
-                  </label>
+                  <div className="flex items-center justify-between text-[11px] sm:text-xs">
+                    <label htmlFor="font-size-slider" className="font-medium text-slate-300">
+                      تحریر کا سائز
+                    </label>
+                    <span className="font-mono-tabular text-[#FFD700]" dir="ltr">
+                      {fontSize}px
+                    </span>
+                  </div>
                   <input
-                    id="watermark-text-input"
-                    type="text"
-                    value={watermarkText}
-                    onChange={(e) => setWatermarkText(e.target.value)}
-                    placeholder="ملک رائٹس"
-                    className="w-full min-h-[42px] bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none"
+                    id="font-size-slider"
+                    type="range"
+                    min={38}
+                    max={82}
+                    step={2}
+                    value={fontSize}
+                    onChange={(e) => setFontSize(Number(e.target.value))}
+                    className="studio-slider w-full"
                   />
                 </div>
 
-                <div className="flex flex-col gap-2.5 justify-center">
-                  <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-[11px] sm:text-xs">
+                    <label htmlFor="logo-size-slider" className="font-medium text-slate-300">
+                      لوگو کا سائز
+                    </label>
+                    <span className="font-mono-tabular text-[#FFD700]" dir="ltr">
+                      {logoSize}px
+                    </span>
+                  </div>
+                  <input
+                    id="logo-size-slider"
+                    type="range"
+                    min={90}
+                    max={260}
+                    step={5}
+                    value={logoSize}
+                    onChange={(e) => setLogoSize(Number(e.target.value))}
+                    className="studio-slider w-full"
+                  />
+                </div>
+              </div>
+
+              {/* Grid Row 2: Watermark Opacity & Watermark Text */}
+              <div className="grid grid-cols-2 gap-4 shrink-0 pt-2.5 border-t border-slate-700/60">
+                <div className="flex flex-col gap-2 justify-center">
+                  <div className="flex items-center justify-between text-[11px] sm:text-xs">
                     <label
                       htmlFor="watermark-opacity-slider"
                       className="font-medium text-slate-300"
                     >
-                      واٹر مارک شفافیت (0% تا 15%)
+                      واٹر مارک شفافیت
                     </label>
                     <span className="font-mono-tabular text-[#FFD700]" dir="ltr">
                       {watermarkOpacity}%
@@ -1019,10 +903,100 @@ export default function App() {
                     className="studio-slider w-full"
                   />
                 </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="watermark-text-input"
+                    className="text-[11px] sm:text-xs font-medium text-slate-300"
+                  >
+                    واٹر مارک تحریر (-15°)
+                  </label>
+                  <input
+                    id="watermark-text-input"
+                    type="text"
+                    value={watermarkText}
+                    onChange={(e) => setWatermarkText(e.target.value)}
+                    placeholder="ملک رائٹس"
+                    className="w-full h-9 bg-[#0f172a] border border-slate-700 focus:border-[#FFD700] rounded-lg px-3 text-xs sm:text-sm text-white focus:outline-none"
+                  />
+                </div>
               </div>
-            </section>
-          </div>
-        </div>
+
+              {/* Row 3: Custom Logo Upload & Default 3D Malik Preview */}
+              <div className="shrink-0 pt-2.5 border-t border-slate-700/60 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {customLogoDataUrl ? (
+                      <div className="w-12 h-9 rounded-lg bg-black border border-amber-500/40 p-1 flex items-center justify-center overflow-hidden shrink-0">
+                        <img
+                          src={customLogoDataUrl}
+                          alt="اپ لوڈ شدہ گولڈن لوگو"
+                          referrerPolicy="no-referrer"
+                          className="max-w-full max-h-full object-contain"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-12 h-9 rounded-lg bg-black border border-amber-500/40 flex items-center justify-center shrink-0">
+                        <span
+                          className="font-malik-script text-lg font-bold italic bg-gradient-to-b from-[#FCF6BA] via-[#BF953F] to-[#AA771C] bg-clip-text text-transparent px-1"
+                          dir="ltr"
+                        >
+                          Malik
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-white truncate">
+                        {customLogoDataUrl ? 'کسٹم لوگو فعال' : 'ڈیفالٹ 3D Malik لوگو'}
+                      </p>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        {customLogoDataUrl
+                          ? 'پوسٹ کے اوپری درمیان میں محفوظ'
+                          : 'اوپری حصے پر سنہری خطاطی'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-9 inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-amber-300 text-xs font-medium px-3 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <ImagePlus className="w-3.5 h-3.5 shrink-0" />
+                      <span>لوگو اپ لوڈ</span>
+                    </button>
+
+                    {customLogoDataUrl && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveCustomLogo}
+                        aria-label="کسٹم لوگو ہٹائیں"
+                        className="h-9 w-9 inline-flex items-center justify-center bg-[#0f172a] hover:bg-red-950/70 border border-slate-700 hover:border-red-700/60 text-slate-300 hover:text-red-300 rounded-lg transition-colors shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {logoError && (
+                  <p role="alert" className="text-[11px] text-red-400">
+                    {logoError}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );
